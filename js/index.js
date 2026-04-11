@@ -1,165 +1,105 @@
-let data = window.localStorage.getItem('response')
-if(data){
-    data = JSON.parse(data)
-    list.innerHTML += `
-<img class="avatar-img" src="${data.data.profileImg}" alt="avatar-img" width="32px" height="32px"></img>
-`
-}
-else{
-    list.innerHTML += `
-<img class="avatar-img" src="./img/avatar.jpg" alt="avatar-img" width="32px" height="32px"></img>
-`
-}
+// user info:
+const navbarList = document.querySelector('.navbar-list'); 
+const iframesList = document.querySelector('.iframes-list');
 
-const navbarList = document.querySelector('.navbar-list')
-const navbarList1 = document.querySelector('.navbar-list')
-
-async function render(){
-    let users = await request(API + '/users','GET')
-    let string = ""
-    users.map(user => {
-        string += `
-            <li onclick = "chek(${user.userId})"class="channel" data-id="${user.userId}">
-            <a href="#">
-                <img src="${user.profileImg}" alt="channel-icon" width="30px" height="30px">
-                <span>${user.username}</span>
-            </a>
-        </li>
-        `
-    })
-    navbarList.innerHTML += string
-
-}
-render()
-
-async function massageRender(){
-    let files = await request(API + '/files','GET')
-    str = ""
-    files.map(file => {
-        str += `
-        <li class="iframe">
-            <video src="${file.viewFile}" controls=""></video>
-            <div class="iframe-footer">
-                <img src="${file.user.profileImg}" alt="channel-icon">
-                <div class="iframe-footer-text">
-                    <h2 class="channel-name">${file.user.username}</h2>
-                    <h3 class="iframe-title">${file.videoInput}</h3>
-                    <time class="uploaded-time">${file.data} | ${file.time}</time>
-                    <a class="download" href="${file.downloadLink}">
-                        <span>${file.size} MB</span>
-                        <img src="./img/download.png">
-                    </a>
-                </div>                  
-            </div>
-        </li> 
-        `
-    })
-    list1.innerHTML = str
-}
-const form = document.querySelector('.search-box')
-form.onsubmit = async (event) => {
-    event.preventDefault()
-    search = inputSearch.value
-
-    let files = await request(API + '/files','GET')
-    str = ""
-    let file = files.filter(el => el.videoInput == search)
-    file.map(file => {
-        str += `
-        <li class="iframe">
-            <video src="${file.viewFile}" controls=""></video>
-            <div class="iframe-footer">
-                <img src="${file.user.profileImg}" alt="channel-icon">
-                <div class="iframe-footer-text">
-                    <h2 class="channel-name">${file.user.username}</h2>
-                    <h3 class="iframe-title">${file.videoInput}</h3>
-                    <time class="uploaded-time">${file.data} | ${file.time}</time>
-                    <a class="download" href="${file.downloadLink}">
-                        <span>${file.size} MB</span>
-                        <img src="./img/download.png">
-                    </a>
-                </div>                  
-            </div>
-        </li> 
-        `
-    })
-    list1.innerHTML = str
-    inputSearch.value = ''
-}
-async function chek(id){
-    
-    let files = await request(API + '/files','GET')
-    str = ""
-    let file = files.filter(el => +el.user.userId == +id)
-    file.map(file => {
-        str += `
-        <li class="iframe">
-            <video src="${file.viewFile}" controls=""></video>
-            <div class="iframe-footer">
-                <img src="${file.user.profileImg}" alt="channel-icon">
-                <div class="iframe-footer-text">
-                    <h2 class="channel-name">${file.user.username}</h2>
-                    <h3 class="iframe-title">${file.videoInput}</h3>
-                    <time class="uploaded-time">${file.data} | ${file.time}</time>
-                    <a class="download" href="${file.downloadLink}">
-                        <span>${file.size} MB</span>
-                        <img src="./img/download.png">
-                    </a>
-                </div>                  
-            </div>
-        </li> 
-        `
-    })
-    list1.innerHTML = str
-}
-const voice1 = new webkitSpeechRecognition()
-
-voice1.lang = 'uz-UZ'
-voice1.continious = false
-
-voice1.onresult = async event => {
-    const color = event.results[0][0].transcript
-
-    let files = await request(API + '/files','GET')
-    str = ""
-    let file = files.filter(el => el.videoInput == color)
-    file.map(file => {
-        str += `
-        <li class="iframe">
-            <video src="${file.viewFile}" controls=""></video>
-            <div class="iframe-footer">
-                <img src="${file.user.profileImg}" alt="channel-icon">
-                <div class="iframe-footer-text">
-                    <h2 class="channel-name">${file.user.username}</h2>
-                    <h3 class="iframe-title">${file.videoInput}</h3>
-                    <time class="uploaded-time">${file.data} | ${file.time}</time>
-                    <a class="download" href="${file.downloadLink}">
-                        <span>${file.size} MB</span>
-                        <img src="./img/download.png">
-                    </a>
-                </div>                  
-            </div>
-        </li> 
-        `
-    })
-    list1.innerHTML = str
-}
-function voice() {
-    voice1.start()
-}
+// API endpoints
+const userMediaIp = 'https://n105.softwareengineer.uz/api/v1/files/';
+const AllUsersApi = "https://n105.softwareengineer.uz/api/v1/users/all";
+const AllVideosApi = 'https://n105.softwareengineer.uz/api/v1/files/all';
 
 
-chek()
-massageRender()
-const datalist = document.querySelector('#datalist')
-async function datalist1(){
-    let files = await request(API + '/files','GET')
-    let str = ""
-    for (const file of files) {
-        str += `
-        <option value="${file.videoInput}">
-`
+// get users data 
+async function renderUsers() {
+    try {
+        const response = await axios.get(AllUsersApi);
+        const users = response.data.data;
+
+        for (let user of users) {
+                navbarList.innerHTML += 
+            `<li onclick = getUserVideo(${user.id}) class="channel"        data-id="1">
+                        <a href="#">
+                            <img src= "${userMediaIp}${user.photo}"
+                                alt="channel-icon"
+                                width="30px" height="30px">
+                            <span>${user.name}</span>
+                        </a>
+            </li> `;
+        }
+    } catch (error) {
+        console.error("Axios so'rovida xato:", error);
     }
-    datalist.innerHTML = str
 }
-datalist1()
+
+renderUsers()
+
+
+// get user video by id
+async function getUserVideo(userId) {
+    const userVideoApi = await axios.get(`https://n105.softwareengineer.uz/api/v1/users/files/${userId}`);
+
+    iframesList.innerHTML = ""; // Avvalgi videolarni tozalash
+
+    const videos = userVideoApi.data.data.files;
+    const user = userVideoApi.data.data;
+    console.log(user)
+
+    videos.forEach(video => {
+        iframesList.innerHTML += `
+                <li class="iframe">
+                        <video src=${userMediaIp}${video.file} controls=""></video>
+                        <div class="iframe-footer">
+                            <img src="${userMediaIp}${user.photo}" alt="channel-icon">
+                            <div class="iframe-footer-text">
+                                <h2 class="channel-name">${user.name}</h2>
+                                <h3 class="iframe-title">${video.title}</h3>
+                                <time class="uploaded-time">${video.createdAt}</time>
+                                <a class="download" href="#">
+                                    <span>${video.size}</span><span>MB</span>
+                                    <img src="./img/download.png">
+                                </a>
+                            </div>
+                        </div>
+                </li>
+        `;
+    });
+
+}
+
+
+// get all videos
+async function getAllVideos() {
+    try {
+        const allVideosApi = await axios.get(AllVideosApi);
+        const videoData = allVideosApi.data.data;
+
+        let html = "";
+
+        for (let items of videoData) {
+            html += `
+            <li class="iframe">
+                <video src='${userMediaIp}${items.video}' controls></video>
+                <div class="iframe-footer">
+                    <img src="${userMediaIp}${items.user?.photo}" alt="channel-icon">
+                    <div class="iframe-footer-text">
+                        <h2 class="channel-name">${items.user?.name}</h2>
+                        <h3 class="iframe-title">${items.title}</h3>
+                        <time class="uploaded-time">
+                            ${new Date(items.createdAt).toLocaleString()}
+                        </time>
+                        <a class="download" href="#">
+                            <span>${items.size}</span><span>MB</span>
+                            <img src="./img/download.png">
+                        </a>
+                    </div>
+                </div>
+            </li>`;
+        }
+
+        iframesList.innerHTML = html;
+
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+getAllVideos()
